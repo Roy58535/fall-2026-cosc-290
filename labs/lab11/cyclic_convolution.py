@@ -53,7 +53,11 @@ def cyclic_convolution(a, b, n):
 
         c[m] = sum over j of a[j] * b[(m - j) mod n]      for m = 0 .. n - 1
     """
-    pass
+    c = [0] * n
+    for m in range(n):
+        for j in range(n):
+            c[m] += a[j] * b[(m - j) % n]
+    return c
 
 
 def show(xs):
