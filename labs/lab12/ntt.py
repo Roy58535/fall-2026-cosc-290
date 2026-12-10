@@ -9,6 +9,7 @@ Usage:
 import argparse
 import sys
 from pathlib import Path
+import time
 
 # ---------------------------------------------------------------------------
 # Some helper functions that you should not need to change:
@@ -82,6 +83,8 @@ def is_prime(m):
 def fast_cyclic_convolution(a, b, w, p):
     A = evaluate_at_roots(a, w, p)
     B = evaluate_at_roots(b, w, p)
+    print(f"A = {A}")
+    print(f"B = {B}")
     C = [x * y % p for x, y in zip(A, B)]
     return recover_coefficients(C, w, p)
 
@@ -90,14 +93,33 @@ def fast_cyclic_convolution(a, b, w, p):
 # ---------------------------------------------------------------------------
 
 def choose_prime(n, limit):
-    pass
+    k = limit // n
+    p = k * n + 1
+    while not is_prime(p):
+        k += 1
+        p = k * n + 1
+    return p
 
 def root_of_unity(n, p):
-    pass
+    t = 2
+    while not pow(t, (p - 1) // 2, p) == p - 1:
+        t += 1
+    return pow(t, (p - 1) // n, p)
 
 def evaluate_at_roots(a, w, p):
     # Put or write your recursive code here.  It should set n = len(a), and
     # the lists evens and odds that come back from the two recursive calls.
+    n = len(a)
+    evens = [0] * (n // 2)
+    odds = [0] * (n // 2)
+    x = 1
+    for k in range(n // 2):
+        e = evaluate_recursively(a[::2], pow(x, 2, p), p)
+        o = evaluate_recursively(a[1::2], pow(x, 2, p), p)
+        evens[k] = e
+        odds[k] = o
+        x = x * w % p
+
     values = [0] * n
     x = 1                                        # w^k
     for k in range(n // 2):
@@ -106,6 +128,14 @@ def evaluate_at_roots(a, w, p):
         values[k + n // 2] = (evens[k] - t) % p  # A(-x)
         x = x * w % p
     return values
+
+def evaluate_recursively(a, x, p):
+    if len(a) == 1:
+        return a[0] % p
+    elif len(a) == 2:
+        return (a[0] + a[1] * x) % p
+    return evaluate_recursively(a[::2], pow(x, 2, p), p) + x * evaluate_recursively(a[1::2], pow(x, 2, p), p)
+
 
 def recover_coefficients(values, w, p):
     pass
@@ -119,11 +149,14 @@ def run_test(number, test):
     print(f"  b = {show(b)}")
     a, b = pad(a, n), pad(b, n)
 
+    start = time.perf_counter()
     # Uncomment these as you progress:
-    # p = choose_prime(n, n * max(a) * max(b))
-    # w = root_of_unity(n, p)
-    # c = fast_cyclic_convolution(a, b, w, p)
-    # print(f"  c = {show(c)}")
+    p = choose_prime(n, n * max(a) * max(b))
+    w = root_of_unity(n, p)
+    c = fast_cyclic_convolution(a, b, w, p)
+    end = time.perf_counter()
+    print(f"time elapsed: {end - start:.6f} s")
+    print(f"  c = {show(c)}")
     # if trim(c) == trim(test["c"]):
     #     print(f"  PASSED")
     #     return True
